@@ -84,41 +84,6 @@ Erstellt eine neue Nachricht
 -------|------------------------------- |
 | 200 | Ok, die nachtricht wurder erfolgreich erstellt und gespeichert |
 --------
-
-
-### GET api/message
-
-um sich die neuesten Nachrichten aus einen bestimmten Chat zu holen
-
-#### Parameter 
-chatId (integer)           die Id des Chats von den man neuen Nachrichten erhalten möchte
-lastMessageId (integer)    die Id der neueste Nachricht die man aktuell hat
-
-
-#### Response
-
-| code | Description |
--------|------------------------------- |
-| 200 | Ok, gibt im Body eine Liste mit den neuen Nachrichten wieder, wenn es keinen neuen gibt eine leere. |
-| 400 | Bad request, ein Chat mit dieser Id existiert nicht |
----------
-
-### GET /api/message/get_new
-
-um sich die neuesten Nachrichten von bestimten Chats zuholen
-
-#### Parameter
-
-chatIds (array[integer])          eine Liste mit den Ids der chats
-lastMessageIds (array[integer])   eine Liste mit den ids der neueste zurzeit bekannt nachrichten in den chats.
-
-#### Response
-
-| code | Description |
--------|------------------------------- |
-| 200 | Ok, eine Map mit den chat ids und den dazugehörigen neuen nachrichten in einer Liste|
-| 400 | bad request, wenn die beiden arrays unterschiedlich groß sind |
---------
 ## chat-facade
 
 ### POST /api/chat/create
@@ -205,6 +170,40 @@ benutzername (string)
 | 400 | bad Request, der Benutzer existiert nicht |
 
 
+
+### GET api/chat/get_new_msgs
+
+um sich die neuesten Nachrichten aus einen bestimmten Chat zu holen
+
+#### Parameter 
+chatId (integer)           die Id des Chats von den man neuen Nachrichten erhalten möchte
+lastMessageId (integer)    die Id der neueste Nachricht die man aktuell hat
+
+
+#### Response
+
+| code | Description |
+-------|------------------------------- |
+| 200 | Ok, gibt im Body eine Liste mit den neuen Nachrichten wieder, wenn es keinen neuen gibt eine leere. |
+| 400 | Bad request, ein Chat mit dieser Id existiert nicht |
+---------
+
+### GET /api/chat/get_new_msgs
+
+um sich die neuesten Nachrichten von bestimten Chats zuholen
+
+#### Parameter
+
+chatIds (array[integer])          eine Liste mit den Ids der chats
+lastMessageIds (array[integer])   eine Liste mit den ids der neueste zurzeit bekannt nachrichten in den chats.
+
+#### Response
+
+| code | Description |
+-------|------------------------------- |
+| 200 | Ok, eine Map mit den chat ids und den dazugehörigen neuen nachrichten in einer Liste|
+| 400 | bad request, wenn die beiden arrays unterschiedlich groß sind |
+--------
 
 
 
