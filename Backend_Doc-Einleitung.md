@@ -8,7 +8,7 @@ Innerhalb der Webanwendung können Benutzer Accounts erstellen und mit anderen B
 Das Backend wurde in Java mit dem Framework Spring entwickelt und benötigt eine Java Version 17.  
 Hinweis: Der Benutzer benötigt nicht diese Java Version, da er die Anwendung durch einen Browser ausführt, während das Backend und Frontend auf einem Server läuft.
 
-#### Spring
+#### Spring Framework
 
 Das Spring Framework ist ein quelloffenes Framework für die Java-Plattform, das die Entwicklung von Unternehmensanwendungen vereinfachen soll.  
 Es bietet eine umfassende Infrastruktur für die Erstellung robuster, skalierbarer und wartbarer Anwendungen, indem es Entwicklern ermöglicht, sich auf die Geschäftslogik zu konzentrieren, anstatt sich mit der zugrunde liegenden Infrastruktur auseinandersetzen zu müssen.  
