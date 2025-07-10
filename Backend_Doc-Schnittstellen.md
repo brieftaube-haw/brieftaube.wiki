@@ -118,7 +118,7 @@ chatId (integer)
 | 400 | bad Request, es existiert kein Chat mit dieser Id |
 -----
 
-### GET /api/chat/get_new
+### POST /api/chat/get_new
 
 gibt allen neuen Chats vom Benutzer wieder die er noch nicht hat
 
@@ -155,7 +155,7 @@ chatId (integer)
 | 400 | bad request, der chat existiert nicht |
 -------
 
-### GET /api/chat/all
+### POST /api/chat/all
 
 gibt alle Chats wieder von einem benutzer
 
@@ -171,7 +171,7 @@ benutzername (string)
 
 
 
-### GET api/chat/get_new_msgs
+### GET api/chat/get_new_msgs_by_chat
 
 um sich die neuesten Nachrichten aus einen bestimmten Chat zu holen
 
