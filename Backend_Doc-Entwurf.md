@@ -1,3 +1,12 @@
+# Konzept der Kommunikation  
+Die Hauptfunktion der Webanwendung ist das gezielte senden von Nachrichten zu einem anderen Benutzer, der einen Account in der Webanwendung hat. Dies funktioniert wie folgt:  
+Der Benutzer erstellt einen Chat mit einem anderen Benutzer, dafür muss er den Benutzernamen kennen.  
+Dieser Chat wird in der Datenbank gespeichert und dem Benutzer angezeigt, aber noch nicht dem Benutzer mit dem der Chat erstellt wurde.  
+Dafür macht die Webanwendung regelmäßig ein Update und sendet eine Anfrage bis hin zur Datenbank und schaut, ob es neue Chats gibt, wenn ja, werden sie angezeigt.  
+Wenn der Benutzer eine Nachricht in diesem Chat schreibt, wird diese in der Datenbank gespeichert und dem Benutzer angezeigt, aber noch nicht dem Benutzer mit dem der Chat erstellt wurde.  
+Dafür macht die Webanwendung ebenfalls regelmäßig ein Update, indem eine Anfrage bis hin zur Datenbank gesendet wird, wobei geschaut wird, ob der Benutzer neue Nachrichten hat.  
+Durch diese regelmäßigen Updates, muss das Backend nie eigenständig etwas zu dem Frontend senden, sondern gibt nur Antworten auf die Anfragen des Backends. Also muss das Backend die Adressen der laufendem Webanwendungen des Benutzers nicht speichern.  
+  
 # Datenmodell
 
 ![Datenmodell drawio](https://github.com/user-attachments/assets/77061631-0d35-4447-8cdb-44134d1d4491)
