@@ -1,4 +1,6 @@
 # Implementierung der Kernfunktionalitäten
+Alle Fassaden-Methoden liefern eine 'ResponseEntity' als Ergebnis zum Frontend. Wenn alles gut läuft, wird die 'ResponseEntity' 'ok' übergeben mit einem Body der benötigten Ergebniswerten.  
+Wenn ein Fehler auftritt wird 'badRequest' mit einer Fehlernachricht im 'body' ausgegeben.  
   
 ## Registrierung & Login
 ### Registrierung
@@ -22,5 +24,13 @@ Im Backend werden alle Chats, die der Benutzer in der Datenbank hat, ausgelesen 
   
 ## Nachrichten verschicken
 ### Nachrichten erstellen
+Um eine Nachricht in einem Chat zu erstellen, schreibt der Benutzer eine Nachricht und klickt auf Senden. Das Frontend schickt dann ein Objekt "NachrichtErstellung" als Payload mit dem API Aufruf an das Backend. "NachrichtErstellung" ist ein Datentyp, dessen Parameter ein String des Textes der Nachricht ist, die ID des Chats als Long und der Benutzername des Senders als String.  
+Das Backend überprüft dann, ob die Nachricht erstellt werden kann. Dafür muss der Chat mit der übergebenen ID in der Datenbank existieren und der Sender Teilnehmer des Chats sein.  
+Falls dies nicht der Fall ist, kann diese Nachricht nicht erstellt werden und wird dem Benutzer auch nicht angezeigt.  
+Im Falle, dass die Nachricht korrekt empfangen wird, wird sie erstellt, in der Datenbank gespeichert und dem Benutzer angezeigt.  
   
-### Nachrichten erhalten
+### Neue Nachrichten erhalten
+Damit der andere Benutzer im Chat, erstellte Nachrichten erhält, schickt das Frontend regelmäßig eine Anfrage nach neuen Nachrichten in das Backend.  
+Hierfür schickt das Frontend ein Objekt vom Datentyp "UpdateChatsFormular", welcher als Attribute eine Liste von allen Chat IDs und eine Liste von den IDs der letzten Nachrichten pro Chat enthält.  
+Im Backend werden dann in der Datenbank alle Nachrichten pro übergebenen Chat anhand der Chat ID herausgesucht und alle Nachrichten ab der übergebenen letzten Nachricht in eine HashMap gespeichert, die Liste von neuen Nachrichten sind der 'value' Teil und der 'key' ist die ID des zugehörigen Chats.  
+Sobald alle neuen Nachrichten in der HashMap gespeichert wurden, wird die HashMap zurückgegeben.  
