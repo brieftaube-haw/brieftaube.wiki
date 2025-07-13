@@ -54,9 +54,7 @@ Der gesamte Datenverkehr wird durch den Nginx-Proxy gesteuert, der als einziger 
 
 ---
 
-## 🐳 Docker-Konfiguration
-
-### Nginx-Konfiguration (`brieftaube.conf`)
+## 📂 Nginx-Konfiguration (`brieftaube.conf`)
 
 Diese Konfigurationsdatei definiert, wie der Nginx-Proxy Anfragen behandelt. Sie wird in den `proxy`-Container kopiert und ersetzt die Standardkonfiguration.
 
@@ -112,6 +110,67 @@ server {
         root /usr/share/nginx/html;
     }
 }
+```
+
+---
+
+## 🐳 Docker-Konfiguration
+
+### docker-compose.yml
+
+Die `docker-compose.yml` Datei ist das Herzstück der Orchestrierung. Sie definiert alle Services (`mysql`, `app`, `proxy`), deren Abhängigkeiten und wie sie miteinander vernetzt werden.
+
+-   **`services: mysql:`**: Definiert den Datenbank-Container. Er verwendet ein offizielles MySQL-Image, exponiert Port 3306 (optional für externen Zugriff, z.B. mit Workbench) und speichert seine Daten persistent in einem Docker-Volume (`mysql_data`), damit sie bei einem Neustart nicht verloren gehen.
+-   **`services: app:`**: Definiert den Backend-Container. Er wird aus dem lokalen `Dockerfile` gebaut. Wichtig ist hier `depends_on: mysql`, was sicherstellt, dass die Datenbank gestartet und fehlerfrei ist, bevor die App versucht, eine Verbindung herzustellen.
+-   **`services: proxy:`**: Definiert den Nginx-Container. Er wird aus dem `Dockerfile.proxy` gebaut, exponiert als einziger Service den öffentlichen Port 80 und wartet auf den Start des `app`-Containers.
+
+```yaml
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: mysql_chatdb
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_DATABASE: chatdb
+      MYSQL_USER: testuser
+      MYSQL_PASSWORD: testpass
+      MYSQL_ROOT_PASSWORD: rootpass
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build: .
+    container_name: brieftaube_app
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/chatdb?createDatabaseIfNotExist=true&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: testuser
+      SPRING_DATASOURCE_PASSWORD: testpass
+    depends_on:
+      mysql:
+        condition: service_healthy # Wait for MySQL to be healthy before starting the app
+
+
+  proxy:
+    build:
+      context: . # The build context is the root 'brieftaube' directory
+      dockerfile: Dockerfile.proxy # Use the Dockerfile for the proxy service
+    container_name: brieftaube_proxy
+    ports:
+      - "80:80"
+
+    depends_on:
+      - app # Now the proxy directly depends on the app, as it serves the frontend itself
+
+volumes:
+  mysql_data:
 ```
 
 ### Dockerfile für die Spring Boot App (`Dockerfile`)
