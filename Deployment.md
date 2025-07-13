@@ -84,8 +84,7 @@ server {
     }
 
     # Proxy API requests to your Spring Boot backend service.
-    # 'app' is the name of your backend service as defined in docker-compose.yml.
-    # '8080' is the default port Spring Boot usually runs on.
+ 
     location /api/ {
         proxy_pass http://app:8080;
         proxy_set_header Host $host;
@@ -94,17 +93,6 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
-    # Optional: If you use WebSockets with Spring Boot (e.g., for STOMP),
-    # uncomment and configure this section.
-    # location /ws/ { # Adjust path if your WebSocket endpoint is different
-    #     proxy_pass http://app:8080/;
-    #     proxy_http_version 1.1;
-    #     proxy_set_header Upgrade $http_upgrade;
-    #     proxy_set_header Connection "upgrade";
-    #     proxy_set_header Host $host;
-    # }
-
-    # Basic error pages (optional)
     error_page 500 502 503 504 /50x.html;
     location = /50x.html {
         root /usr/share/nginx/html;
