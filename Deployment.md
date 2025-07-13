@@ -1,10 +1,10 @@
-# Brieftaube – Deployment & Architektur
+# 📦 Brieftaube – Deployment & Architektur
 
 Diese Dokumentation beschreibt den vollständigen Deployment-Prozess des `brieftaube`-Projekts. Sie erklärt, wie die Docker-Container miteinander interagieren, wie der Nginx-Proxy arbeitet, und wie das automatische Deployment via GitHub Actions funktioniert.
 
 ---
 
-## Komponentenüberblick
+## 🔧 Komponentenüberblick
 
 Das System besteht aus folgenden Containern, die durch `docker-compose` orchestriert werden:
 
@@ -16,7 +16,7 @@ Das System besteht aus folgenden Containern, die durch `docker-compose` orchestr
 
 ---
 
-## Container-Interaktion & Datenfluss
+## 🔁 Container-Interaktion & Datenfluss
 
 Der gesamte Datenverkehr wird durch den Nginx-Proxy gesteuert, der als einziger öffentlicher Einstiegspunkt dient.
 
@@ -54,7 +54,7 @@ Der gesamte Datenverkehr wird durch den Nginx-Proxy gesteuert, der als einziger 
 
 ---
 
-## Docker-Konfiguration
+## 🐳 Docker-Konfiguration
 
 ### Nginx-Konfiguration (`brieftaube.conf`)
 
@@ -141,14 +141,54 @@ ENTRYPOINT ["java", "-jar", "app.jar"]
 
 ### Dockerfile für den Proxy (`Dockerfile.proxy`)
 
-Der `Dockerfile.proxy` ist ein zweistufiger Build:
+Der `Dockerfile.proxy` ist ein zweistufiger Build (Multi-Stage Build). Dies ist eine effiziente Methode, um das finale Image klein zu halten, da die Build-Werkzeuge (Node.js) nicht im finalen Nginx-Image enthalten sein müssen.
 
-1.  **Build**: Das Angular-Frontend wird mit Node.js gebaut.
-2.  **Deploy**: Das gebaute Frontend wird in ein Nginx-Image kopiert und Nginx wird mit der `brieftaube.conf` konfiguriert.
+-   **Stage 1: `frontend-builder`**
+    -   **`FROM node:18-alpine`**: Startet mit einem Node.js-Image, um die Angular-Anwendung zu bauen.
+    -   **`COPY ...`**: Kopiert den Frontend-Sourcecode in den Container.
+    -   **`RUN npm install`**: Installiert alle notwendigen Frontend-Abhängigkeiten.
+    -   **`RUN npm run build`**: Kompiliert die Angular-Anwendung. Das Ergebnis sind statische HTML-, CSS- und JavaScript-Dateien im `/app/dist`-Verzeichnis.
+
+-   **Stage 2: Finales Nginx-Image**
+    -   **`FROM nginx:alpine`**: Startet mit einem schlanken Nginx-Image.
+    -   **`COPY brieftaube.conf ...`**: Kopiert Ihre Nginx-Konfiguration in den Container.
+    -   **`COPY --from=frontend-builder ...`**: Kopiert **nur die gebauten statischen Dateien** aus der ersten Stufe (`frontend-builder`) in das Web-Root-Verzeichnis von Nginx. Die Node.js-Umgebung wird verworfen.
+
+```dockerfile
+# --- Stage 1: Build the frontend (using Node.js) ---
+FROM node:18-alpine AS frontend-builder
+
+WORKDIR /app
+
+# Copy package.json and package-lock.json first
+COPY pigeonhole_frontend/package.json ./
+COPY pigeonhole_frontend/package-lock.json ./
+
+RUN npm install --frozen-lockfile
+
+# Copy the rest of the frontend source code
+COPY pigeonhole_frontend/ .
+
+# Build the frontend application
+RUN npm run build
+
+
+# --- Stage 2: Build the Nginx proxy image ---
+FROM nginx:alpine
+
+RUN rm /etc/nginx/conf.d/default.conf
+
+COPY brieftaube.conf /etc/nginx/conf.d/brieftaube.conf
+
+# Copy the built frontend static files from the 'frontend-builder' stage.
+COPY --from=frontend-builder /app/dist/brieftaube/browser /usr/share/nginx/html
+
+EXPOSE 80
+```
 
 ---
 
-## GitHub Actions: Automatisiertes Deployment
+## 🚀 GitHub Actions: Automatisiertes Deployment
 
 Der gesamte Prozess wird durch die Workflow-Datei `.github/workflows/deploy.yml` gesteuert. Bei jedem Push auf den `fVMproxy`-Branch werden die folgenden Schritte automatisch ausgeführt:
 
@@ -171,7 +211,7 @@ Folgende Secrets müssen in GitHub hinterlegt sein:
 
 ---
 
-## Zusammenfassung
+## 🧠 Zusammenfassung
 
 -   Alle Komponenten sind containerisiert und sauber voneinander getrennt.
 -   Der Nginx-Proxy vereint Frontend-Auslieferung und API-Weiterleitung.
