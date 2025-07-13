@@ -71,7 +71,6 @@ server {
     server_name localhost; # Use your actual domain name if deployed publicly, otherwise localhost is fine
 
     # Set the root directory for serving static files.
-    # This MUST match the destination in your Dockerfile.proxy's COPY command for frontend files.
     root /usr/share/nginx/html;
 
     # Define the default files to serve when a directory is requested.
