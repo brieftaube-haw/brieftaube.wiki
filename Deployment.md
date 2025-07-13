@@ -1,4 +1,4 @@
-# 📦 Brieftaube – Deployment & Architektur
+# Brieftaube – Deployment & Architektur
 
 Diese Dokumentation beschreibt den vollständigen Deployment-Prozess des `brieftaube`-Projekts. Sie erklärt, wie die Docker-Container miteinander interagieren, wie der Nginx-Proxy arbeitet, und wie das automatische Deployment via GitHub Actions funktioniert.
 
@@ -16,7 +16,7 @@ Das System besteht aus folgenden Containern, die durch `docker-compose` orchestr
 
 ---
 
-## 🔁 Container-Interaktion & Datenfluss
+## Container-Interaktion & Datenfluss
 
 Der gesamte Datenverkehr wird durch den Nginx-Proxy gesteuert, der als einziger öffentlicher Einstiegspunkt dient.
 
@@ -54,7 +54,7 @@ Der gesamte Datenverkehr wird durch den Nginx-Proxy gesteuert, der als einziger 
 
 ---
 
-## 📂 Nginx-Konfiguration (`brieftaube.conf`)
+## Nginx-Konfiguration (`brieftaube.conf`)
 
 Diese Konfigurationsdatei definiert, wie der Nginx-Proxy Anfragen behandelt. Sie wird in den `proxy`-Container kopiert und ersetzt die Standardkonfiguration.
 
@@ -101,7 +101,7 @@ server {
 
 ---
 
-## 🐳 Docker-Konfiguration
+## Docker-Konfiguration
 
 ### docker-compose.yml
 
@@ -234,7 +234,7 @@ EXPOSE 80
 
 ---
 
-## 🚀 GitHub Actions: Automatisiertes Deployment
+## GitHub Actions: Automatisiertes Deployment
 
 Der gesamte Prozess wird durch die Workflow-Datei `.github/workflows/deploy.yml` gesteuert. Bei jedem Push auf den `fVMproxy`-Branch werden die folgenden Schritte automatisch ausgeführt:
 
@@ -257,7 +257,7 @@ Folgende Secrets müssen in GitHub hinterlegt sein:
 
 ---
 
-## 🧠 Zusammenfassung
+## Zusammenfassung
 
 -   Alle Komponenten sind containerisiert und sauber voneinander getrennt.
 -   Der Nginx-Proxy vereint Frontend-Auslieferung und API-Weiterleitung.
