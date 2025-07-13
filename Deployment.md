@@ -1,4 +1,3 @@
-
 # Brieftaube – Deployment & Architektur
 
 Diese Dokumentation beschreibt den vollständigen Deployment-Prozess des `brieftaube`-Projekts. Sie erklärt, wie die Docker-Container miteinander interagieren, wie der Nginx-Proxy arbeitet, und wie das automatische Deployment via GitHub Actions funktioniert.
@@ -7,42 +6,88 @@ Diese Dokumentation beschreibt den vollständigen Deployment-Prozess des `brieft
 
 ## Komponentenüberblick
 
-Das System besteht aus folgenden Containern:
+Das System besteht aus folgenden Containern, die durch `docker-compose` orchestriert werden:
 
-| Service     | Beschreibung                                     | Exponierter Port |
-|-------------|--------------------------------------------------|------------------|
-| `mysql`     | MySQL 8.0 Datenbank                              | 3306 (intern)    |
-| `app`       | Spring Boot Backend, ausgeliefert als `app.jar`  | 8080             |
-| `proxy`     | Nginx + Angular-Frontend                          | 80               |
-
----
-
-## Container-Interaktion
-
-- Die Spring Boot Anwendung (`app`) kommuniziert mit der Datenbank (`mysql`) über den Hostnamen `mysql:3306` im internen Docker-Netzwerk.
-- Der Nginx-Webserver im `proxy`-Container:
-  - Bedient das gebaute Angular-Frontend statisch unter `/`
-  - Leitet alle Requests an `/api/**` intern an das Backend weiter (`http://app:8080`)
-- Alle Services befinden sich im selben `docker-compose` Netzwerk.
+| Service | Beschreibung | Exponierter Port |
+| :--- | :--- | :--- |
+| `mysql` | MySQL 8.0 Datenbank für die Persistenz. | `3306` (intern) |
+| `app` | Spring Boot Backend, das die Geschäftslogik enthält. | `8080` (intern) |
+| `proxy` | Nginx-Server, der als Reverse-Proxy und Webserver für das Frontend dient. | `80` (öffentlich) |
 
 ---
 
-## Nginx-Konfiguration
+## Container-Interaktion & Datenfluss
 
-Die Nginx-Konfigurationsdatei `brieftaube.conf` ist so konfiguriert, dass sie das Frontend ausliefert und API-Anfragen zum Spring Boot Backend weiterleitet:
+Der gesamte Datenverkehr wird durch den Nginx-Proxy gesteuert, der als einziger öffentlicher Einstiegspunkt dient.
+
+1.  **Client-Anfrage:** Ein Benutzer greift über den Browser auf die IP-Adresse der VM zu (Port 80).
+2.  **Nginx-Proxy:**
+    * Handelt es sich um eine Anfrage für die Webseite (z.B. `/`), liefert Nginx die statischen HTML-, CSS- und JS-Dateien des Angular-Frontends aus.
+    * Handelt es sich um eine API-Anfrage (z.B. `/api/chat/all`), leitet Nginx die Anfrage intern an den `app`-Container auf Port `8080` weiter.
+3.  **Spring Boot App:**
+    * Der `app`-Container empfängt die API-Anfrage, verarbeitet die Logik und kommuniziert bei Bedarf mit dem `mysql`-Container über dessen internen Hostnamen `mysql:3306`.
+4.  **Antwort:** Die Antwort geht den umgekehrten Weg: von der App zum Proxy und vom Proxy zurück zum Browser des Benutzers.
+
+```plaintext
++------------------------+
+|   Client Browser       |
++------------------------+
+             |
+             v (Port 80)
++------------------------+
+|      Nginx Proxy       |  <- Container "proxy"
+|  - Angular Frontend    |
+|  - /api/ → Spring Boot |
++------------------------+
+             |
+             v (Internes Docker-Netzwerk)
++------------------------+
+|     Spring Boot App    |  <- Container "app"
+|  - REST API + Logic    |
++------------------------+
+             |
+             v (Internes Docker-Netzwerk)
++------------------------+
+|       MySQL DB         |  <- Container "mysql"
++------------------------+
+```
+
+---
+
+## Docker-Konfiguration
+
+### Nginx-Konfiguration (`brieftaube.conf`)
+
+Diese Konfigurationsdatei definiert, wie der Nginx-Proxy Anfragen behandelt. Sie wird in den `proxy`-Container kopiert und ersetzt die Standardkonfiguration.
+
+-   **`listen 80;`**: Horcht auf dem öffentlichen Port 80.
+-   **`root /usr/share/nginx/html;`**: Definiert das Verzeichnis, aus dem die statischen Frontend-Dateien ausgeliefert werden.
+-   **`location / { ... }`**: Stellt sicher, dass bei Anfragen an nicht existierende Pfade die `index.html` geladen wird, damit das Angular-Routing funktioniert (wichtig für SPAs).
+-   **`location /api/ { ... }`**: Leitet alle Anfragen, die mit `/api/` beginnen, an den Backend-Service (`app`) auf Port `8080` weiter.
 
 ```nginx
 server {
     listen 80;
-    server_name localhost;
+    # listen [::]:80; # Listen on IPv6 as well, as the default config did
 
+    server_name localhost; # Use your actual domain name if deployed publicly, otherwise localhost is fine
+
+    # Set the root directory for serving static files.
+    # This MUST match the destination in your Dockerfile.proxy's COPY command for frontend files.
     root /usr/share/nginx/html;
+
+    # Define the default files to serve when a directory is requested.
     index index.html index.htm;
 
+    # Handle requests for the frontend (Single Page Application - SPA).
+    # If a file or directory isn't found, fall back to index.html to allow the SPA router to handle the route.
     location / {
         try_files $uri $uri/ /index.html;
     }
 
+    # Proxy API requests to your Spring Boot backend service.
+    # 'app' is the name of your backend service as defined in docker-compose.yml.
+    # '8080' is the default port Spring Boot usually runs on.
     location /api/ {
         proxy_pass http://app:8080;
         proxy_set_header Host $host;
@@ -51,6 +96,17 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
     }
 
+    # Optional: If you use WebSockets with Spring Boot (e.g., for STOMP),
+    # uncomment and configure this section.
+    # location /ws/ { # Adjust path if your WebSocket endpoint is different
+    #     proxy_pass http://app:8080/;
+    #     proxy_http_version 1.1;
+    #     proxy_set_header Upgrade $http_upgrade;
+    #     proxy_set_header Connection "upgrade";
+    #     proxy_set_header Host $host;
+    # }
+
+    # Basic error pages (optional)
     error_page 500 502 503 504 /50x.html;
     location = /50x.html {
         root /usr/share/nginx/html;
@@ -58,119 +114,67 @@ server {
 }
 ```
 
----
+### Dockerfile für die Spring Boot App (`Dockerfile`)
 
-## Docker Setup
+Dieses Dockerfile ist sehr einfach, da das `.jar`-File bereits von der GitHub Actions-Pipeline gebaut wird. Seine einzige Aufgabe ist es, das fertige Artefakt in eine Java-Laufzeitumgebung zu packen.
 
-### docker-compose.yml
+-   **`FROM eclipse-temurin:17-jre-alpine`**: Verwendet ein minimales, sicheres Java-17-Image als Basis.
+-   **`COPY app.jar .`**: Kopiert das zuvor gebaute `app.jar` in das Arbeitsverzeichnis des Containers.
+-   **`ENTRYPOINT ["java", "-jar", "app.jar"]`**: Definiert den Befehl, der beim Starten des Containers ausgeführt wird, um die Anwendung zu starten.
 
-Die `docker-compose.yml` Datei orchestriert alle drei Container. Sie baut die Images, verbindet sie im Netzwerk und sorgt für die Abhängigkeiten.
+```dockerfile
+# Use a lightweight Java 17 runtime environment
+FROM eclipse-temurin:17-jre-alpine
 
-Die wichtigsten Punkte:
+# Set the working directory inside the container
+WORKDIR /app
 
-- `mysql` speichert Daten persistent mit einem Docker-Volume (`mysql_data`)
-- `app` wartet auf eine gesunde Datenbankverbindung
-- `proxy` wird zuletzt gestartet und hängt vom Backend ab
+# Copy the pre-built app.jar from the build context into the container
+COPY app.jar .
 
-### Dockerfile für den Proxy
+# Expose the port the Spring Boot application runs on
+EXPOSE 8080
+
+# The command to run the application when the container starts
+ENTRYPOINT ["java", "-jar", "app.jar"]
+```
+
+### Dockerfile für den Proxy (`Dockerfile.proxy`)
 
 Der `Dockerfile.proxy` ist ein zweistufiger Build:
 
-1. **Build**: Angular wird mit Node.js gebaut
-2. **Deploy**: Das gebaute Frontend wird in ein Nginx-Image kopiert, Nginx wird mit `brieftaube.conf` konfiguriert
+1.  **Build**: Das Angular-Frontend wird mit Node.js gebaut.
+2.  **Deploy**: Das gebaute Frontend wird in ein Nginx-Image kopiert und Nginx wird mit der `brieftaube.conf` konfiguriert.
 
 ---
 
 ## GitHub Actions: Automatisiertes Deployment
 
-Das Deployment wird automatisiert mit GitHub Actions ausgeführt, sobald ein Push auf den Branch `fVMproxy` erfolgt.
+Der gesamte Prozess wird durch die Workflow-Datei `.github/workflows/deploy.yml` gesteuert. Bei jedem Push auf den `fVMproxy`-Branch werden die folgenden Schritte automatisch ausgeführt:
 
-### Ablauf:
-
-1. Repo und Frontend klonen
-2. Spring Boot Backend mit Gradle bauen
-3. Deployment-Verzeichnis vorbereiten
-4. Deployment-Paket über zwei SSH-Hops zur Ziel-VM hochladen
-5. Remote: Container stoppen, Images neu bauen und alles wieder hochfahren
+1.  **Checkout Code**: Das Haupt-Repository und das `pigeonhole_frontend`-Submodul werden auf einen temporären Server (GitHub Runner) geklont.
+2.  **Build Backend**: Das Spring Boot-Projekt wird mit `./gradlew build` kompiliert, wodurch die `app.jar`-Datei entsteht.
+3.  **Prepare Package**: Alle für das Deployment notwendigen Dateien (`app.jar`, `docker-compose.yml`, `Dockerfile`, `Dockerfile.proxy`, `brieftaube.conf` und der gesamte `pigeonhole_frontend`-Ordner) werden in ein `deployment`-Verzeichnis auf dem Runner kopiert.
+4.  **Copy to VM**: Das gesamte `deployment`-Verzeichnis wird sicher über einen Jump-Host (`usershell.informatik.haw-hamburg.de`) auf die Ziel-VM kopiert.
+5.  **Deploy on VM**: Ein SSH-Befehl wird auf der Ziel-VM ausgeführt, der `docker compose` anweist, die alten Container zu stoppen, die neuen Images zu bauen und die gesamte Anwendung zu starten.
 
 ### Wichtige Secrets
 
 Folgende Secrets müssen in GitHub hinterlegt sein:
 
-- `VM_HOST`: IP der Ziel-VM (z. B. `141.22.11.71`)
-- `VM_USERNAME`: z. B. `guz`
-- `SSH_PRIVATE_KEY`: SSH-Key mit Zugriff auf beide Server
-- Proxy-Zwischenschritt via:
-  - `proxy_host`: `usershell.informatik.haw-hamburg.de`
-  - `proxy_username`: z. B. `infwax193`
-
----
-
-## Deployment-Workflow
-
-So läuft ein Deployment in der Praxis:
-
-```bash
-git push origin fVMproxy
-```
-
-→ GitHub Actions übernimmt:
-
-- Code bauen
-- Container konfigurieren
-- Alles zur VM hochladen
-- `docker compose up -d` remote ausführen
-
-Kein manueller SSH-Login mehr notwendig.
-
----
-
-## Architekturdiagramm (Textuell)
-
-```plaintext
-+------------------------+
-|   Client Browser       |
-+------------------------+
-             |
-             v
-+------------------------+
-|      Nginx Proxy       |  <- Container "proxy"
-|  - Angular Frontend    |
-|  - /api/ → Spring Boot |
-+------------------------+
-             |
-             v
-+------------------------+
-|     Spring Boot App    |  <- Container "app"
-|  - REST API + Logic    |
-+------------------------+
-             |
-             v
-+------------------------+
-|       MySQL DB         |  <- Container "mysql"
-+------------------------+
-```
-
----
-
-## Datenfluss
-
-1. Der Client (Browser) sendet eine Anfrage an den Server (`http://<VM-IP>`)
-2. Nginx empfängt die Anfrage:
-   - Statische Inhalte (Frontend) werden direkt ausgeliefert
-   - API-Anfragen (`/api/**`) werden an `app:8080` weitergeleitet
-3. Die Spring Boot App verarbeitet die Anfrage:
-   - Ggf. Kommunikation mit MySQL
-4. Die Antwort geht den gleichen Weg zurück zum Client
+* `VM_HOST`: IP der Ziel-VM (z. B. `141.22.11.71`)
+* `VM_USERNAME`: z. B. `guz`
+* `SSH_PRIVATE_KEY`: SSH-Key mit Zugriff auf beide Server
+* Proxy-Zwischenschritt via:
+    * `proxy_host`: `usershell.informatik.haw-hamburg.de`
+    * `proxy_username`: z. B. `infwax193`
 
 ---
 
 ## Zusammenfassung
 
-- Alle Komponenten sind containerisiert und sauber voneinander getrennt
-- Der Nginx-Proxy vereint Frontend-Auslieferung und API-Weiterleitung
-- Die Spring Boot App kommuniziert direkt mit der MySQL-Datenbank
-- GitHub Actions automatisieren den gesamten Build- und Deployment-Prozess
-- Volle Kontrolle per Push auf `fVMproxy` ohne manuelle SSH-Logins
-
----
+-   Alle Komponenten sind containerisiert und sauber voneinander getrennt.
+-   Der Nginx-Proxy vereint Frontend-Auslieferung und API-Weiterleitung.
+-   Die Spring Boot App kommuniziert direkt mit der MySQL-Datenbank.
+-   GitHub Actions automatisieren den gesamten Build- und Deployment-Prozess.
+-   Volle Kontrolle per Push auf `fVMproxy` ohne manuelle SSH-Logins.
