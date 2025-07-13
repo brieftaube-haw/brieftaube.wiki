@@ -154,7 +154,7 @@ services:
       - "80:80"
 
     depends_on:
-      - app # Now the proxy directly depends on the app, as it serves the frontend itself
+      - app # The proxy directly depends on the app, as it serves the frontend itself
 
 volumes:
   mysql_data:
