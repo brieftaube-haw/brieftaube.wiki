@@ -122,7 +122,7 @@ chatId (integer)
 
 gibt allen neuen Chats vom Benutzer wieder die er noch nicht hat
 
-#### Respones Body
+#### Request Body
 
 {
   "benutzerName": "string",
@@ -205,6 +205,27 @@ lastMessageIds (array[integer])   eine Liste mit den ids der neueste zurzeit bek
 | 400 | bad request, wenn die beiden arrays unterschiedlich groß sind |
 --------
 
+### POST /api/chat/update_chats
+
+Gibt alle neuen Nachrichten pro Chat zurück, anhand einer letzten Nachricht
+
+#### Request Body
+{
+  "chatIds": [
+    0
+  ],
+  "lastNachrichtIds": [
+    0
+  ]
+}
+
+#### Response 
+
+| code | Description |
+-------|------------------------------- |
+| 200 | Ok, | Map, mit den Chats Id die auf den neuen Nachrichten gemappet werden|
+| 400 | bad request, die größe der listen von chatIds und lastNachrichtIds müssen gleich groß sein |
+--------
 
 
 
