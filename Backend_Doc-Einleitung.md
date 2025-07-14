@@ -2,7 +2,8 @@
 
 ### Brieftaube
 
-"Brieftaube" ist eine Webanwendung, die innerhalb des HAW-Netzes unter XXXXXXXXXXXXXXXXXX erreichbar ist.  
+"Brieftaube" ist eine Webanwendung, die innerhalb des Netzes der HAW Hamburg unter http://141.22.11.71/ erreichbar ist.  
+Man kann sich mit dem Netz auch außerhalb der HAW Hamburg über eduVPN verbinden.  
 Innerhalb der Webanwendung können Benutzer Accounts erstellen und mit anderen Benutzern in Chats Nachrichten versenden.
 
 Das Backend wurde in Java mit dem Framework Spring entwickelt und benötigt eine Java Version 17.  
