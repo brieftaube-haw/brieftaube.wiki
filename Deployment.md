@@ -236,7 +236,7 @@ EXPOSE 80
 
 ## GitHub Actions: Automatisiertes Deployment
 
-Der gesamte Prozess wird durch die Workflow-Datei `.github/workflows/deploy.yml` gesteuert. Bei jedem Push auf den `fVMproxy`-Branch werden die folgenden Schritte automatisch ausgeführt:
+Der gesamte Prozess wird durch die Workflow-Datei `.github/workflows/deploy.yml` gesteuert. Bei jedem Push auf den `main`-Branch werden die folgenden Schritte automatisch ausgeführt:
 
 1.  **Checkout Code**: Das Haupt-Repository und das `pigeonhole_frontend`-Submodul werden auf einen temporären Server (GitHub Runner) geklont.
 2.  **Build Backend**: Das Spring Boot-Projekt wird mit `./gradlew build` kompiliert, wodurch die `app.jar`-Datei entsteht.
