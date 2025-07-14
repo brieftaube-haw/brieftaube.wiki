@@ -31,12 +31,6 @@ Loggt einen Benutzer ein, der schon registriert ist.
 {
   "id": 0,
   "benutzerName": "string",
-  "emailAdresse": {
-    "lokalTeil": "string",
-    "subDomain": "string",
-    "hostname": "string",
-    "topLevelDomain": "string"
-  },
   "password": "string"
 }
 
