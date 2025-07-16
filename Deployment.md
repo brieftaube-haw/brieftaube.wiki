@@ -4,7 +4,7 @@ Diese Dokumentation beschreibt den vollständigen Deployment-Prozess des `brieft
 
 ---
 
-## 🔧 Komponentenüberblick
+## Komponentenüberblick
 
 Das System besteht aus folgenden Containern, die durch `docker-compose` orchestriert werden:
 
