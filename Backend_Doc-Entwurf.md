@@ -6,6 +6,9 @@ Dafür macht die Webanwendung regelmäßig ein Update und sendet eine Anfrage bi
 Wenn der Benutzer eine Nachricht in diesem Chat schreibt, wird diese in der Datenbank gespeichert und dem Benutzer angezeigt, aber noch nicht dem Benutzer mit dem der Chat erstellt wurde.  
 Dafür macht die Webanwendung ebenfalls regelmäßig ein Update, indem eine Anfrage bis hin zur Datenbank gesendet wird, wobei geschaut wird, ob der Benutzer neue Nachrichten hat.  
 Durch diese regelmäßigen Updates, muss das Backend nie eigenständig etwas zu dem Frontend senden, sondern gibt nur Antworten auf die Anfragen des Backends. Also muss das Backend die Adressen der laufendem Webanwendungen des Benutzers nicht speichern.  
+
+<img width="1007" height="603" alt="image" src="https://github.com/user-attachments/assets/0241899a-532b-4ae6-b510-bd4af1eaeb84" />
+
   
 # Datenmodell
 
