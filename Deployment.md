@@ -248,11 +248,11 @@ Der gesamte Prozess wird durch die Workflow-Datei `.github/workflows/deploy.yml`
 Folgende Secrets müssen in GitHub hinterlegt sein:
 
 * `VM_HOST`: IP der Ziel-VM (`141.22.11.71`)
-* `VM_USERNAME`: z. B. `guz`
+* `VM_USERNAME`
 * `SSH_PRIVATE_KEY`: SSH-Key mit Zugriff auf beide Server
 * Proxy-Zwischenschritt via:
-    * `proxy_host`: `usershell.informatik.haw-hamburg.de`
-    * `proxy_username`: `infwax193`
+    * `proxy_host` 
+    * `proxy_username`
 
 ---
 
