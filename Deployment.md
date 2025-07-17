@@ -262,4 +262,4 @@ Folgende Secrets müssen in GitHub hinterlegt sein:
 -   Der Nginx-Proxy vereint Frontend-Auslieferung und API-Weiterleitung.
 -   Die Spring Boot App kommuniziert direkt mit der MySQL-Datenbank.
 -   GitHub Actions automatisieren den gesamten Build- und Deployment-Prozess.
--   Volle Kontrolle per Push auf `fVMproxy` ohne manuelle SSH-Logins.
+-   Volle Kontrolle per Push auf `main` ohne manuelle SSH-Logins.
