@@ -66,9 +66,8 @@ Diese Konfigurationsdatei definiert, wie der Nginx-Proxy Anfragen behandelt. Sie
 ```nginx
 server {
     listen 80;
-    # listen [::]:80; # Listen on IPv6 as well, as the default config did
 
-    server_name localhost; # Use your actual domain name if deployed publicly, otherwise localhost is fine
+    server_name localhost; 
 
     # Set the root directory for serving static files.
     root /usr/share/nginx/html;
